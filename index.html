@@ -8,6 +8,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Gerenciador">
+    <!-- Biblioteca html2canvas para renderizar a imagem de compartilhamento -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <style>
         :root {
             --primary: #2b2d42;
@@ -97,45 +99,70 @@
             margin-bottom: 10px;
             text-transform: uppercase;
             letter-spacing: 0.5px;
+            text-align: center;
         }
         .posters-container {
             display: flex;
             gap: 12px;
             overflow-x: auto;
             scroll-behavior: smooth;
+            scroll-snap-type: x mandatory;
             -webkit-overflow-scrolling: touch;
-            padding-bottom: 5px;
+            padding-bottom: 10px;
         }
+        
+        /* Ajuste item 3: Container do card do carrossel */
         .poster-card {
             background: #f1f5f9;
             border-radius: 6px;
             overflow: hidden;
-            aspect-ratio: 2/3;
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
+            justify-content: flex-start;
             position: relative;
             box-shadow: 0 2px 5px rgba(0,0,0,0.1);
             flex: 0 0 calc((100% - 36px) / 4); 
-            min-width: 80px;
+            min-width: 100px;
+            scroll-snap-align: center;
         }
         @media (max-width: 600px) {
             .poster-card {
-                flex: 0 0 calc((100% - 24px) / 3.5);
+                flex: 0 0 calc((100% - 24px) / 2.5);
             }
         }
+
+        .poster-img-wrapper {
+            width: 100%;
+            aspect-ratio: 2/3;
+            background: #cbd5e1;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
         .poster-card img {
             width: 100%;
             height: 100%;
             object-fit: cover;
         }
-        .poster-card .poster-title-fallback {
-            padding: 8px;
-            font-size: 11px;
-            font-weight: bold;
+
+        /* Ajuste item 3: Nome do filme centralizado com no máximo 2 linhas */
+        .poster-card-title {
+            padding: 6px 4px;
+            font-size: 12px;
+            font-weight: 600;
             text-align: center;
-            color: #475569;
+            color: var(--primary);
+            width: 100%;
+            line-height: 1.25;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            word-break: break-word;
         }
 
         /* Link Retrospectiva */
@@ -376,7 +403,6 @@
             padding: 20px;
             border-radius: 8px;
         }
-        /* Ajuste específico para habilitar scroll vertical condicional na caixa "Onde" */
         .retro-box-scrollable {
             max-height: 250px;
             overflow-y: auto;
@@ -448,42 +474,6 @@
         .btn-share:hover {
             background: #25a194;
         }
-        /* Menu de Opções de Compartilhamento */
-        .share-options-menu {
-            display: none;
-            position: absolute;
-            bottom: 100%;
-            left: 50%;
-            transform: translateX(-50%);
-            background: white;
-            border: 1px solid #cbd5e1;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-            border-radius: 8px;
-            padding: 10px;
-            margin-bottom: 10px;
-            z-index: 10;
-            width: 220px;
-            text-align: left;
-        }
-        .share-options-menu.active {
-            display: block;
-        }
-        .share-option-item {
-            display: block;
-            width: 100%;
-            padding: 8px 12px;
-            background: none;
-            border: none;
-            text-align: left;
-            font-size: 14px;
-            font-weight: 600;
-            color: var(--primary);
-            cursor: pointer;
-            border-radius: 4px;
-        }
-        .share-option-item:hover {
-            background: #f1f5f9;
-        }
         @media (max-width: 600px) {
             .retro-grid-2x2 {
                 grid-template-columns: 1fr;
@@ -504,7 +494,7 @@
 
     <!-- CARROSSEL NO TOPO (Logo acima de ADICIONAR FILME) -->
     <div class="recent-posters-section" id="recent-posters-block" style="display:none;">
-        <h3>Últimos Vistos</h3>
+        <h3 id="recent-posters-header">Últimos Vistos</h3>
         <div class="posters-container" id="posters-gallery"></div>
     </div>
 
@@ -523,8 +513,9 @@
             </div>
         </div>
 
+        <!-- Carrossel da Retrospectiva com Titulo Dinâmico do Mês (Ajuste 4) -->
         <div class="recent-posters-section" style="display:block; margin-bottom: 20px;">
-            <h3>Filmes Assistidos no Ano</h3>
+            <h3 id="retro-carousel-header">FILMES ASSISTIDOS</h3>
             <div class="posters-container" id="retro-posters-gallery"></div>
         </div>
 
@@ -563,16 +554,10 @@
             </div>
         </div>
 
+        <!-- Botão de Compartilhar ajustado para gerar Imagem (Ajuste 5) -->
         <div class="share-container">
-            <!-- Menu flutuante de redes sociais -->
-            <div class="share-options-menu" id="share-options-menu">
-                <button type="button" class="share-option-item" onclick="shareToSocial('whatsapp')">💬 WhatsApp</button>
-                <button type="button" class="share-option-item" onclick="shareToSocial('instagram')">📸 Instagram / Stories</button>
-                <button type="button" class="share-option-item" onclick="shareToSocial('twitter')">🐦 X (Twitter)</button>
-                <button type="button" class="share-option-item" onclick="shareToSocial('copy')">📋 Copiar Link / Texto</button>
-            </div>
-            <button type="button" class="btn-share" onclick="toggleShareMenu()">
-                <span>🔗</span> Compartilhar meus filmes
+            <button type="button" class="btn-share" onclick="shareAsImage()">
+                <span>📸</span> Compartilhar meus filmes
             </button>
         </div>
     </div>
@@ -643,9 +628,18 @@
                         <label for="date">Data</label>
                         <input type="date" id="date">
                     </div>
+                    
+                    <!-- Ajuste item 1: Onde passou de texto para Select com os itens especificados -->
                     <div class="form-group variant-movie">
                         <label for="where">Onde</label>
-                        <input type="text" id="where">
+                        <select id="where">
+                            <option value="">Selecione...</option>
+                            <option value="Cinema">Cinema</option>
+                            <option value="Streaming">Streaming</option>
+                            <option value="TV">TV</option>
+                            <option value="DVD">DVD</option>
+                            <option value="Outros">Outros</option>
+                        </select>
                     </div>
                 </div>
             </div>
@@ -724,6 +718,12 @@
     const filterValueSelect = document.getElementById('filter-value');
     const syncStatus = document.getElementById('sync-status');
 
+    // Nomes dos meses extensos para o cabeçalho dinâmico do carrossel (Ajuste 4)
+    const FULL_MONTH_NAMES = [
+        "JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL", "MAIO", "JUNHO",
+        "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"
+    ];
+
     function formatDateToBR(dateStr) {
         if (!dateStr) return '';
         if (dateStr.includes('/')) return dateStr; 
@@ -760,6 +760,55 @@
             return parts[0] || '';
         }
         return '';
+    }
+
+    /* Ajuste item 6: Função universal e resiliente para busca de capa em múltiplas fontes */
+    async function fetchPosterUrl(title, year) {
+        const queryTitle = encodeURIComponent(title);
+        const queryYear = year ? `&y=${year}` : '';
+
+        // Fonte 1: OMDb API
+        try {
+            const res = await fetch(`https://www.omdbapi.com/?t=${queryTitle}${queryYear}&apikey=d9e7b14b`);
+            const data = await res.json();
+            if (data && data.Response === "True" && data.Poster && data.Poster !== 'N/A') {
+                return data.Poster;
+            }
+        } catch (e) {
+            console.warn("OMDb fetch failed, trying next source...", e);
+        }
+
+        // Fonte 2: iTunes Search API
+        try {
+            const res = await fetch(`https://itunes.apple.com/search?term=${queryTitle}&media=movie&entity=movie&limit=1`);
+            const data = await res.json();
+            if (data && data.results && data.results.length > 0 && data.results[0].artworkUrl100) {
+                return data.results[0].artworkUrl100.replace('100x100bb.jpg', '600x600bb.jpg');
+            }
+        } catch (e) {
+            console.warn("iTunes fetch failed, trying next source...", e);
+        }
+
+        // Fonte 3: TVMaze API (para produções, filmes de TV e adaptações)
+        try {
+            const res = await fetch(`https://api.tvmaze.com/singlesearch/shows?q=${queryTitle}`);
+            const data = await res.json();
+            if (data && data.image && (data.image.original || data.image.medium)) {
+                return data.image.original || data.image.medium;
+            }
+        } catch (e) {
+            console.warn("TVMaze fetch failed, using SVG placeholder...", e);
+        }
+
+        // Fonte 4: Gerador de capa fallback legível
+        const cleanTitle = title.replace(/'/g, "\\'");
+        const svgContent = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="450" viewBox="0 0 300 450">
+            <rect width="300" height="450" fill="#2b2d42"/>
+            <rect x="15" y="15" width="270" height="420" fill="none" stroke="#8d99ae" stroke-width="2" stroke-dasharray="6"/>
+            <text x="150" y="210" font-family="Segoe UI, sans-serif" font-size="20" font-weight="bold" fill="#ffffff" text-anchor="middle">🎬</text>
+            <text x="150" y="240" font-family="Segoe UI, sans-serif" font-size="16" font-weight="bold" fill="#ffffff" text-anchor="middle">${cleanTitle}</text>
+        </svg>`;
+        return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgContent)}`;
     }
 
     function loadFromGoogleSheets() {
@@ -952,46 +1001,23 @@
         topSeenMovies.forEach(movie => {
             const card = document.createElement('div');
             card.className = 'poster-card';
+
+            const imgWrapper = document.createElement('div');
+            imgWrapper.className = 'poster-img-wrapper';
+
+            const titleLabel = document.createElement('div');
+            titleLabel.className = 'poster-card-title';
+            titleLabel.textContent = movie.title;
             
-            const titleFallback = document.createElement('div');
-            titleFallback.className = 'poster-title-fallback';
-            titleFallback.textContent = movie.title;
-            card.appendChild(titleFallback);
-            
-            const queryTitle = encodeURIComponent(movie.title);
-            const queryYear = movie.year ? `&y=${movie.year}` : '';
-            
-            fetch(`https://www.omdbapi.com/?t=${queryTitle}${queryYear}&apikey=d9e7b14b`)
-                .then(res => res.json())
-                .then(data => {
-                    if (data && data.Poster && data.Poster !== 'N/A') {
-                        const img = document.createElement('img');
-                        img.src = data.Poster;
-                        img.alt = movie.title;
-                        img.onload = () => {
-                            card.innerHTML = ''; 
-                            card.appendChild(img);
-                        };
-                    } else {
-                        fetch(`https://itunes.apple.com/search?term=${queryTitle}&media=movie&entity=movie&limit=1`)
-                            .then(res => res.json())
-                            .then(itunesData => {
-                                if (itunesData && itunesData.results && itunesData.results.length > 0 && itunesData.results[0].artworkUrl100) {
-                                    const posterUrl = itunesData.results[0].artworkUrl100.replace('100x100bb.jpg', '600x600bb.jpg');
-                                    const img = document.createElement('img');
-                                    img.src = posterUrl;
-                                    img.alt = movie.title;
-                                    img.onload = () => {
-                                        card.innerHTML = ''; 
-                                        card.appendChild(img);
-                                    };
-                                }
-                            })
-                            .catch(() => {});
-                    }
-                })
-                .catch(() => {});
-                
+            fetchPosterUrl(movie.title, movie.year).then(url => {
+                const img = document.createElement('img');
+                img.src = url;
+                img.alt = movie.title;
+                imgWrapper.appendChild(img);
+            });
+
+            card.appendChild(imgWrapper);
+            card.appendChild(titleLabel);
             gallery.appendChild(card);
         });
     }
@@ -1041,33 +1067,76 @@
 
     function renderRetrospectiveData() {
         const selectedYear = document.getElementById('retro-year-select').value;
-        const yearMovies = movies.filter(m => m.seen && m.date && getYearFromDate(m.date) === selectedYear);
+        const yearMovies = movies
+            .filter(m => m.seen && m.date && getYearFromDate(m.date) === selectedYear)
+            .sort((a, b) => parseDateForSort(a.date) - parseDateForSort(b.date)); // Ordena por data cronológica
 
         const gallery = document.getElementById('retro-posters-gallery');
         gallery.innerHTML = '';
-        yearMovies.sort((a, b) => parseDateForSort(b.date) - parseDateForSort(a.date)).forEach(movie => {
+
+        if (yearMovies.length > 0) {
+            const firstIso = formatDateToISO(yearMovies[0].date);
+            const firstMonthIdx = firstIso ? new Date(firstIso).getMonth() : 0;
+            document.getElementById('retro-carousel-header').textContent = FULL_MONTH_NAMES[firstMonthIdx] || "FILMES ASSISTIDOS";
+        } else {
+            document.getElementById('retro-carousel-header').textContent = "FILMES ASSISTIDOS";
+        }
+
+        yearMovies.forEach(movie => {
             const card = document.createElement('div');
             card.className = 'poster-card';
-            card.style.flex = window.innerWidth <= 600 ? '0 0 calc((100% - 24px) / 3)' : '0 0 calc((100% - 48px) / 5)';
+            card.dataset.date = movie.date;
+            card.style.flex = window.innerWidth <= 600 ? '0 0 calc((100% - 24px) / 2.2)' : '0 0 calc((100% - 48px) / 4)';
             
-            const titleFallback = document.createElement('div');
-            titleFallback.className = 'poster-title-fallback';
-            titleFallback.textContent = movie.title;
-            card.appendChild(titleFallback);
+            const imgWrapper = document.createElement('div');
+            imgWrapper.className = 'poster-img-wrapper';
 
-            const queryTitle = encodeURIComponent(movie.title);
-            fetch(`https://www.omdbapi.com/?t=${queryTitle}&apikey=d9e7b14b`)
-                .then(res => res.json())
-                .then(data => {
-                    if (data && data.Poster && data.Poster !== 'N/A') {
-                        const img = document.createElement('img');
-                        img.src = data.Poster;
-                        img.alt = movie.title;
-                        img.onload = () => { card.innerHTML = ''; card.appendChild(img); };
-                    }
-                }).catch(() => {});
+            /* Ajuste item 3: Nome do filme abaixo da capa, centralizado, max 2 linhas */
+            const titleLabel = document.createElement('div');
+            titleLabel.className = 'poster-card-title';
+            titleLabel.textContent = movie.title;
+
+            fetchPosterUrl(movie.title, movie.year).then(url => {
+                const img = document.createElement('img');
+                img.src = url;
+                img.alt = movie.title;
+                imgWrapper.appendChild(img);
+            });
+
+            card.appendChild(imgWrapper);
+            card.appendChild(titleLabel);
             gallery.appendChild(card);
         });
+
+        /* Ajuste item 4: Mudar nome do mês dinamicamente no cabeçalho do carrossel ao deslizar */
+        gallery.onscroll = function() {
+            const cards = gallery.querySelectorAll('.poster-card');
+            const galleryRect = gallery.getBoundingClientRect();
+            const galleryCenter = galleryRect.left + galleryRect.width / 2;
+
+            let closestCard = null;
+            let minDistance = Infinity;
+
+            cards.forEach(card => {
+                const cardRect = card.getBoundingClientRect();
+                const cardCenter = cardRect.left + cardRect.width / 2;
+                const distance = Math.abs(galleryCenter - cardCenter);
+                if (distance < minDistance) {
+                    minDistance = distance;
+                    closestCard = card;
+                }
+            });
+
+            if (closestCard && closestCard.dataset.date) {
+                const iso = formatDateToISO(closestCard.dataset.date);
+                if (iso) {
+                    const mIdx = new Date(iso).getMonth();
+                    if (!isNaN(mIdx)) {
+                        document.getElementById('retro-carousel-header').textContent = FULL_MONTH_NAMES[mIdx];
+                    }
+                }
+            }
+        };
 
         const monthsNames = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
         const monthCounts = Array(12).fill(0);
@@ -1128,14 +1197,23 @@
         const worstList = document.getElementById('retro-worst-movies');
         worstList.innerHTML = worstSorted.length ? worstSorted.map(m => `<li><span>${m.title}</span> <strong>${m.rating}</strong></li>`).join('') : '<li style="color:#64748b;">Sem avaliações</li>';
 
-        const whereCounts = {};
+        /* Ajuste item 2: Ranking "ONDE" ajustado para corresponder estritamente às opções do select */
+        const validWhereOptions = ["Cinema", "Streaming", "TV", "DVD", "Outros"];
+        const whereCounts = { Cinema: 0, Streaming: 0, TV: 0, DVD: 0, Outros: 0 };
+        
         yearMovies.forEach(m => {
             if (m.where) {
-                whereCounts[m.where] = (whereCounts[m.where] || 0) + 1;
+                if (validWhereOptions.includes(m.where)) {
+                    whereCounts[m.where]++;
+                } else {
+                    whereCounts["Outros"]++;
+                }
             }
         });
-        // Modificado para listar todos os locais ordenados pela quantidade (sem limite de top 3)
-        const sortedWhere = Object.entries(whereCounts).sort((a, b) => b[1] - a[1]);
+        
+        const sortedWhere = Object.entries(whereCounts)
+            .filter(([_, count]) => count > 0)
+            .sort((a, b) => b[1] - a[1]);
         
         const whereDiv = document.getElementById('retro-top-where');
         whereDiv.innerHTML = sortedWhere.length ? sortedWhere.map(([place, count], i) => `
@@ -1145,29 +1223,163 @@
         `).join('') : '<p style="font-size:13px; color:#64748b;">Nenhum local registrado.</p>';
     }
 
-    function toggleShareMenu() {
-        const menu = document.getElementById('share-options-menu');
-        menu.classList.toggle('active');
-    }
-
-    function shareToSocial(platform) {
-        toggleShareMenu();
+    /* Ajuste: Compartilhamento via Web Share API nativa do sistema móvel */
+    async function shareAsImage() {
         const selectedYear = document.getElementById('retro-year-select').value;
-        const text = `Confira a minha retrospectiva de filmes de ${selectedYear}! 🎬✨`;
-        const url = window.location.href;
+        const yearMovies = movies.filter(m => m.seen && m.date && getYearFromDate(m.date) === selectedYear);
+        
+        // Estruturação dos dados para o Card de Exportação
+        const total = yearMovies.length;
 
-        if (platform === 'whatsapp') {
-            window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text + ' ' + url)}`, '_blank');
-        } else if (platform === 'twitter') {
-            window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, '_blank');
-        } else if (platform === 'instagram') {
-            alert("No Instagram/Stories, tire um print ou salve os dados da sua retrospectiva para compartilhar na sua rede!");
-        } else if (platform === 'copy') {
-            navigator.clipboard.writeText(`${text} ${url}`).then(() => {
-                alert("Link e texto copiados para a área de transferência!");
-            }).catch(() => {
-                alert("Não foi possível copiar automaticamente.");
-            });
+        const monthsNames = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
+        const monthCounts = Array(12).fill(0);
+        yearMovies.forEach(m => {
+            const iso = formatDateToISO(m.date);
+            if (iso) {
+                const monthIndex = new Date(iso).getMonth();
+                if (!isNaN(monthIndex)) monthCounts[monthIndex]++;
+            }
+        });
+
+        const genreCounts = {};
+        yearMovies.forEach(m => {
+            if (m.genre) genreCounts[m.genre] = (genreCounts[m.genre] || 0) + 1;
+        });
+        const sortedGenres = Object.entries(genreCounts).sort((a, b) => b[1] - a[1]).slice(0, 4);
+
+        const validWhereOptions = ["Cinema", "Streaming", "TV", "DVD", "Outros"];
+        const whereCounts = { Cinema: 0, Streaming: 0, TV: 0, DVD: 0, Outros: 0 };
+        yearMovies.forEach(m => {
+            if (m.where) {
+                const key = validWhereOptions.includes(m.where) ? m.where : "Outros";
+                whereCounts[key]++;
+            }
+        });
+        const sortedWhere = Object.entries(whereCounts).filter(([_, c]) => c > 0).sort((a, b) => b[1] - a[1]);
+
+        const ratedMovies = yearMovies.filter(m => m.rating !== '' && m.rating !== undefined && m.rating !== null);
+        const bestSorted = [...ratedMovies].sort((a, b) => Number(b.rating) - Number(a.rating)).slice(0, 3);
+        const worstSorted = [...ratedMovies].sort((a, b) => Number(a.rating) - Number(b.rating)).slice(0, 3);
+
+        // Cria elemento temporário estilizado para renderização da imagem
+        const exportCard = document.createElement('div');
+        exportCard.style.position = 'absolute';
+        exportCard.style.left = '-9999px';
+        exportCard.style.width = '550px';
+        exportCard.style.padding = '30px';
+        exportCard.style.background = 'linear-gradient(135deg, #1e2022 0%, #2b2d42 100%)';
+        exportCard.style.color = '#ffffff';
+        exportCard.style.borderRadius = '16px';
+        exportCard.style.boxShadow = '0 10px 30px rgba(0,0,0,0.3)';
+
+        exportCard.innerHTML = `
+            <div style="text-align: center; margin-bottom: 20px;">
+                <h1 style="font-size: 26px; color: #2ec4b6; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px;">FILMES - ${selectedYear}</h1>
+                <p style="font-size: 16px; color: #8d99ae; font-weight: bold;">Assisti ${total} filmes</p>
+            </div>
+
+            <!-- Tabela FILMES/MÊS -->
+            <div style="background: rgba(255,255,255,0.05); padding: 15px; border-radius: 10px; margin-bottom: 15px;">
+                <h3 style="font-size: 13px; color: #2ec4b6; margin-bottom: 10px; text-transform: uppercase; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 5px;">FILMES / MÊS</h3>
+                <div style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; text-align: center;">
+                    ${monthsNames.map((m, idx) => `
+                        <div style="background: rgba(255,255,255,0.08); padding: 6px 2px; border-radius: 4px;">
+                            <div style="font-size: 10px; color: #8d99ae;">${m}</div>
+                            <div style="font-size: 13px; font-weight: bold;">${monthCounts[idx]}</div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+
+            <!-- Lado a Lado: TOP GÊNEROS e ONDE -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                <div style="background: rgba(255,255,255,0.05); padding: 15px; border-radius: 10px;">
+                    <h3 style="font-size: 13px; color: #2ec4b6; margin-bottom: 10px; text-transform: uppercase; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 5px;">TOP GÊNEROS</h3>
+                    ${sortedGenres.length ? sortedGenres.map(([g, c]) => `
+                        <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:6px;">
+                            <span style="color:#edf2f4;">${g}</span> <strong style="color:#2ec4b6;">${c}</strong>
+                        </div>
+                    `).join('') : '<div style="font-size:12px; color:#8d99ae;">Sem registros</div>'}
+                </div>
+
+                <div style="background: rgba(255,255,255,0.05); padding: 15px; border-radius: 10px;">
+                    <h3 style="font-size: 13px; color: #2ec4b6; margin-bottom: 10px; text-transform: uppercase; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 5px;">ONDE</h3>
+                    ${sortedWhere.length ? sortedWhere.map(([w, c]) => `
+                        <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:6px;">
+                            <span style="color:#edf2f4;">${w}</span> <strong style="color:#2ec4b6;">${c}</strong>
+                        </div>
+                    `).join('') : '<div style="font-size:12px; color:#8d99ae;">Sem registros</div>'}
+                </div>
+            </div>
+
+            <!-- Tabela AVALIAÇÕES -->
+            <div style="background: rgba(255,255,255,0.05); padding: 15px; border-radius: 10px;">
+                <h3 style="font-size: 13px; color: #2ec4b6; margin-bottom: 10px; text-transform: uppercase; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 5px;">AVALIAÇÕES</h3>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <div>
+                        <div style="font-size: 11px; color: #8d99ae; margin-bottom: 5px; font-weight: bold;">MELHORES</div>
+                        ${bestSorted.length ? bestSorted.map(m => `
+                            <div style="display:flex; justify-content:space-between; font-size:11px; margin-bottom:4px;">
+                                <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:170px;">${m.title}</span>
+                                <strong style="color:#2ec4b6;">★ ${m.rating}</strong>
+                            </div>
+                        `).join('') : '<div style="font-size:11px; color:#8d99ae;">-</div>'}
+                    </div>
+                    <div>
+                        <div style="font-size: 11px; color: #8d99ae; margin-bottom: 5px; font-weight: bold;">PIORES</div>
+                        ${worstSorted.length ? worstSorted.map(m => `
+                            <div style="display:flex; justify-content:space-between; font-size:11px; margin-bottom:4px;">
+                                <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:170px;">${m.title}</span>
+                                <strong style="color:#ef233c;">★ ${m.rating}</strong>
+                            </div>
+                        `).join('') : '<div style="font-size:11px; color:#8d99ae;">-</div>'}
+                    </div>
+                </div>
+            </div>
+        `;
+
+        document.body.appendChild(exportCard);
+
+        try {
+            const canvas = await html2canvas(exportCard, { scale: 2 });
+            document.body.removeChild(exportCard);
+
+            canvas.toBlob(async (blob) => {
+                if (!blob) {
+                    alert("Não foi possível gerar a imagem.");
+                    return;
+                }
+
+                const fileName = `retrospectiva-filmes-${selectedYear}.png`;
+                const file = new File([blob], fileName, { type: 'image/png' });
+
+                // Verifica se o navegador suporta compartilhamento nativo de arquivos (Web Share API)
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    try {
+                        await navigator.share({
+                            files: [file],
+                            title: `Minha Retrospectiva de Filmes - ${selectedYear}`,
+                            text: `Confira os filmes que assisti em ${selectedYear}!`
+                        });
+                    } catch (shareErr) {
+                        if (shareErr.name !== 'AbortError') {
+                            console.error("Erro ao compartilhar nativamente:", shareErr);
+                        }
+                    }
+                } else {
+                    // Fallback para download direto caso a API não seja suportada
+                    const link = document.createElement('a');
+                    link.download = fileName;
+                    link.href = URL.createObjectURL(blob);
+                    link.click();
+                    URL.revokeObjectURL(link.href);
+                }
+            }, 'image/png');
+
+        } catch (err) {
+            console.error("Erro ao gerar imagem:", err);
+            if (document.body.contains(exportCard)) document.body.removeChild(exportCard);
+            alert("Não foi possível gerar a imagem de compartilhamento.");
         }
     }
 
@@ -1289,7 +1501,7 @@
                             nextDate = defaultDateBR;
                         }
                         
-                        const inputWhere = prompt("Onde você assistiu?", m.where || "");
+                        const inputWhere = prompt("Onde você assistiu? (Cinema, Streaming, TV, DVD, Outros)", m.where || "Streaming");
                         nextWhere = inputWhere !== null ? inputWhere : m.where;
                     } else { nextDate = ''; nextWhere = ''; }
                     updated = { ...m, seen: nextState, date: nextDate, where: nextWhere }; return updated;
