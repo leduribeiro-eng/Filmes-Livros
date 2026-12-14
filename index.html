@@ -44,6 +44,15 @@
             box-shadow: 0 4px 15px rgba(0,0,0,0.05);
         }
 
+        @media (max-width: 600px) {
+            body {
+                padding: 8px;
+            }
+            .container {
+                padding: 14px;
+            }
+        }
+
         header {
             margin-bottom: 30px;
             border-bottom: 2px solid var(--bg);
@@ -123,7 +132,7 @@
             box-shadow: 0 2px 5px rgba(0,0,0,0.1);
             flex: 0 0 calc((100% - 36px) / 4); 
             min-width: 100px;
-            scroll-snap-align: center;
+            scroll-snap-align: start;
         }
         @media (max-width: 600px) {
             .poster-card {
@@ -240,6 +249,12 @@
             padding: 0 20px 20px 20px;
             border-top: 1px solid #e9ecef;
             padding-top: 15px;
+        }
+
+        @media (max-width: 600px) {
+            .collapsible-content {
+                padding: 12px 8px 15px 8px;
+            }
         }
 
         /* Formulário Ajustado para Celular */
@@ -388,7 +403,7 @@
         table thead th {
             position: sticky;
             top: 0;
-            z-index: 1;
+            z-index: 2;
             background-color: #f1f5f9; 
         }
 
@@ -409,6 +424,118 @@
         }
         tr:hover { background-color: #f8fafc; }
 
+        /* Modo compacto da lista de filmes (sem detalhes): sem sobreposição e visível no mobile sem rolagem lateral */
+        table.movies-compact-table {
+            width: 100%;
+            table-layout: fixed;
+            border-collapse: collapse;
+        }
+
+        table.movies-compact-table th,
+        table.movies-compact-table td {
+            padding: 8px 4px;
+            vertical-align: middle;
+            overflow: hidden;
+            box-sizing: border-box;
+        }
+
+        table.movies-compact-table col.col-w-seen {
+            width: 62px;
+        }
+
+        table.movies-compact-table col.col-w-movie {
+            width: auto;
+        }
+
+        table.movies-compact-table col.col-w-rating {
+            width: 82px;
+        }
+
+        table.movies-compact-table col.col-w-actions {
+            width: 56px;
+        }
+
+        table.movies-compact-table th {
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        table.movies-compact-table td.col-seen {
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        table.movies-compact-table td.col-seen .badge {
+            display: inline-block;
+            padding: 3px 5px;
+            font-size: 10px;
+            line-height: 1.2;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        table.movies-compact-table td.col-movie {
+            white-space: normal;
+            word-break: break-word;
+            overflow-wrap: anywhere;
+            padding-left: 6px;
+            padding-right: 6px;
+        }
+
+        .movie-title-two-lines {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            line-height: 1.25;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        table.movies-compact-table td.col-rating {
+            padding-left: 4px;
+            padding-right: 4px;
+            white-space: nowrap;
+        }
+
+        table.movies-compact-table .rating-slider-wrapper {
+            min-width: 0;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        table.movies-compact-table .rating-slider {
+            width: 100%;
+            max-width: 74px;
+            margin: 0;
+            display: block;
+        }
+
+        table.movies-compact-table td.col-actions {
+            padding-left: 3px;
+            padding-right: 4px;
+            white-space: nowrap;
+        }
+
+        table.movies-compact-table .actions-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            width: 100%;
+        }
+
+        table.movies-compact-table .actions-stack .btn-sm {
+            width: 100%;
+            padding: 3px 4px;
+            font-size: 10px;
+            text-align: center;
+        }
+
         .badge { padding: 4px 8px; border-radius: 12px; font-size: 12px; font-weight: 600; }
         .badge-seen { background: #d1fae5; color: #065f46; }
         .badge-not-seen { background: #fee2e2; color: #991b1b; }
@@ -420,7 +547,7 @@
             display: flex;
             align-items: center;
             gap: 8px;
-            min-width: 130px;
+            min-width: 120px;
         }
 
         .rating-slider {
@@ -438,8 +565,8 @@
         .rating-slider::-webkit-slider-thumb {
             -webkit-appearance: none;
             appearance: none;
-            width: 18px;
-            height: 18px;
+            width: 16px;
+            height: 16px;
             border-radius: 50%;
             background: var(--thumb-color, #ffffff);
             border: 2px solid #ffffff;
@@ -453,8 +580,8 @@
         }
 
         .rating-slider::-moz-range-thumb {
-            width: 18px;
-            height: 18px;
+            width: 16px;
+            height: 16px;
             border-radius: 50%;
             background: var(--thumb-color, #ffffff);
             border: 2px solid #ffffff;
@@ -880,6 +1007,7 @@
 
             <div class="table-responsive">
                 <table id="data-table">
+                    <colgroup id="table-colgroup"></colgroup>
                     <thead>
                         <tr id="table-header"></tr>
                     </thead>
@@ -931,6 +1059,21 @@
         "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"
     ];
 
+    const ENGLISH_MONTH_MAP = {
+        jan: 0, january: 0,
+        feb: 1, february: 1,
+        mar: 2, march: 2,
+        apr: 3, april: 3,
+        may: 4,
+        jun: 5, june: 5,
+        jul: 6, july: 6,
+        aug: 7, august: 7,
+        sep: 8, sept: 8, september: 8,
+        oct: 9, october: 9,
+        nov: 10, november: 10,
+        dec: 11, december: 11
+    };
+
     function toggleCollapsible(bodyId, iconId) {
         const body = document.getElementById(bodyId);
         const icon = document.getElementById(iconId);
@@ -946,42 +1089,92 @@
         if (icon) icon.textContent = '−';
     }
 
-    function formatDateToBR(dateStr) {
-        if (!dateStr) return '';
-        if (dateStr.includes('/')) return dateStr; 
-        if (dateStr.includes('T')) {
-            dateStr = dateStr.split('T')[0];
+    /* Interpreta qualquer formato de data (YYYY-MM-DD, DD/MM/YYYY, ISO com T/Z, ou string Date do Sheets) */
+    function normalizeDateParts(dateStr) {
+        if (!dateStr) return null;
+        if (dateStr instanceof Date && !isNaN(dateStr.getTime())) {
+            return {
+                year: dateStr.getUTCFullYear(),
+                monthIndex: dateStr.getUTCMonth(),
+                day: dateStr.getUTCDate()
+            };
         }
-        const parts = dateStr.split('-');
-        if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
-        return dateStr;
+
+        let str = String(dateStr).trim();
+        if (!str) return null;
+
+        // 1. Formato ISO com timestamp (ex: 2026-03-15T03:00:00.000Z)
+        const isoMatch = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+        if (isoMatch) {
+            const year = parseInt(isoMatch[1], 10);
+            const month = parseInt(isoMatch[2], 10);
+            const day = parseInt(isoMatch[3], 10);
+            if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+                return { year, monthIndex: month - 1, day };
+            }
+        }
+
+        // 2. Formato brasileiro DD/MM/YYYY ou DD-MM-YYYY
+        const brMatch = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+        if (brMatch) {
+            const day = parseInt(brMatch[1], 10);
+            const month = parseInt(brMatch[2], 10);
+            const year = parseInt(brMatch[3], 10);
+            if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+                return { year, monthIndex: month - 1, day };
+            }
+        }
+
+        // 3. Formato string padrão do Google Apps Script (ex: "Sun Mar 15 2026 00:00:00 GMT-0300")
+        const jsDateTextMatch = str.match(/^[A-Za-z]{3}\s+([A-Za-z]{3,9})\s+(\d{1,2})\s+(\d{4})/);
+        if (jsDateTextMatch) {
+            const monthName = jsDateTextMatch[1].toLowerCase();
+            const day = parseInt(jsDateTextMatch[2], 10);
+            const year = parseInt(jsDateTextMatch[3], 10);
+            if (ENGLISH_MONTH_MAP[monthName] !== undefined) {
+                return { year, monthIndex: ENGLISH_MONTH_MAP[monthName], day };
+            }
+        }
+
+        // 4. Fallback via objeto Date nativo
+        const parsed = new Date(str);
+        if (!isNaN(parsed.getTime())) {
+            return {
+                year: parsed.getFullYear(),
+                monthIndex: parsed.getMonth(),
+                day: parsed.getDate()
+            };
+        }
+
+        return null;
+    }
+
+    function formatDateToBR(dateStr) {
+        const p = normalizeDateParts(dateStr);
+        if (!p) return dateStr || '';
+        return `${String(p.day).padStart(2, '0')}/${String(p.monthIndex + 1).padStart(2, '0')}/${p.year}`;
     }
 
     function formatDateToISO(dateStr) {
-        if (!dateStr) return '';
-        if (dateStr.includes('-')) return dateStr;
-        const parts = dateStr.split('/');
-        if (parts.length === 3) return `${parts[2]}-${parts[1]}-${parts[0]}`;
-        return dateStr;
+        const p = normalizeDateParts(dateStr);
+        if (!p) return dateStr || '';
+        return `${p.year}-${String(p.monthIndex + 1).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`;
     }
 
     function parseDateForSort(dateStr) {
-        if (!dateStr) return 0;
-        const iso = formatDateToISO(dateStr);
-        return new Date(iso).getTime() || 0;
+        const p = normalizeDateParts(dateStr);
+        if (!p) return 0;
+        return new Date(p.year, p.monthIndex, p.day).getTime() || 0;
     }
 
     function getYearFromDate(dateStr) {
-        if (!dateStr) return '';
-        if (dateStr.includes('/')) {
-            const parts = dateStr.split('/');
-            return parts[2] || '';
-        }
-        if (dateStr.includes('-')) {
-            const parts = dateStr.split('-');
-            return parts[0] || '';
-        }
-        return '';
+        const p = normalizeDateParts(dateStr);
+        return p ? String(p.year) : '';
+    }
+
+    function getMonthIndexFromDate(dateStr) {
+        const p = normalizeDateParts(dateStr);
+        return p ? p.monthIndex : -1;
     }
 
     /* Cálculo exato da cor na mesma escala da barra de avaliação (0 a 100) */
@@ -991,8 +1184,6 @@
         if (isNaN(num)) return '#94a3b8';
         num = Math.max(0, Math.min(100, num));
 
-        // Corresponde exatamente aos stops do CSS:
-        // linear-gradient(to right, #7f1d1d 0%, #ef4444 20%, #f97316 50%, #22c55e 80%, #14532d 100%)
         const stops = [
             { pos: 0,   r: 127, g: 29,  b: 29  }, // #7f1d1d
             { pos: 20,  r: 239, g: 68,  b: 68  }, // #ef4444
@@ -1604,6 +1795,31 @@
         updateTopCarousel();
     }
 
+    /* Atualiza o mês exibido no cabeçalho conforme o primeiro card visível à esquerda do carrossel */
+    function updateCarouselLeftmostMonth(gallery, headerEl, fallbackText) {
+        const cards = Array.from(gallery.querySelectorAll('.poster-card'));
+        if (cards.length === 0) {
+            headerEl.textContent = fallbackText;
+            return;
+        }
+        const galleryLeft = gallery.getBoundingClientRect().left;
+        let leftmostCard = cards[0];
+        for (const card of cards) {
+            const rect = card.getBoundingClientRect();
+            // Considera como primeiro card visível à esquerda o que tem pelo menos 25% da largura dentro da área visível
+            if (rect.right > galleryLeft + (rect.width * 0.25)) {
+                leftmostCard = card;
+                break;
+            }
+        }
+        const mIdx = leftmostCard.dataset.monthIndex !== undefined ? Number(leftmostCard.dataset.monthIndex) : -1;
+        if (mIdx >= 0 && mIdx <= 11) {
+            headerEl.textContent = FULL_MONTH_NAMES[mIdx];
+        } else {
+            headerEl.textContent = fallbackText;
+        }
+    }
+
     function renderRetrospectiveData() {
         const selectedYear = document.getElementById('retro-year-select').value;
         const yearMovies = movies
@@ -1611,17 +1827,9 @@
             .sort((a, b) => parseDateForSort(a.date) - parseDateForSort(b.date));
 
         const gallery = document.getElementById('retro-posters-gallery');
+        const headerEl = document.getElementById('retro-carousel-header');
         gallery.innerHTML = '';
-
-        if (yearMovies.length > 0) {
-            const firstIso = formatDateToISO(yearMovies[0].date);
-            const firstMonthIdx = firstIso ? new Date(firstIso + 'T12:00:00').getMonth() : 0;
-            document.getElementById('retro-carousel-header').textContent = FULL_MONTH_NAMES[firstMonthIdx] || "FILMES ASSISTIDOS";
-        } else {
-            document.getElementById('retro-carousel-header').textContent = "FILMES ASSISTIDOS";
-        }
-
-        const seenMonths = new Set();
+        gallery.scrollLeft = 0;
 
         yearMovies.forEach(movie => {
             const card = document.createElement('div');
@@ -1629,16 +1837,9 @@
             card.dataset.date = movie.date;
             card.style.flex = window.innerWidth <= 600 ? '0 0 calc((100% - 24px) / 2.2)' : '0 0 calc((100% - 48px) / 4)';
 
-            const iso = formatDateToISO(movie.date);
-            if (iso) {
-                const mIdx = new Date(iso + 'T12:00:00').getMonth();
-                if (!isNaN(mIdx)) {
-                    card.dataset.monthIndex = mIdx;
-                    if (!seenMonths.has(mIdx)) {
-                        seenMonths.add(mIdx);
-                        card.dataset.firstOfMonth = 'true';
-                    }
-                }
+            const mIdx = getMonthIndexFromDate(movie.date);
+            if (mIdx >= 0) {
+                card.dataset.monthIndex = mIdx;
             }
             
             const imgWrapper = document.createElement('div');
@@ -1661,33 +1862,20 @@
             gallery.appendChild(card);
         });
 
+        // Define o mês inicial com base no primeiro filme à esquerda
+        updateCarouselLeftmostMonth(gallery, headerEl, "FILMES ASSISTIDOS");
+        requestAnimationFrame(() => updateCarouselLeftmostMonth(gallery, headerEl, "FILMES ASSISTIDOS"));
+
         gallery.onscroll = function() {
-            const cards = gallery.querySelectorAll('.poster-card');
-            const galleryRect = gallery.getBoundingClientRect();
-            const triggerPoint = galleryRect.left + galleryRect.width * 0.55;
-
-            let activeMonthIdx = null;
-            cards.forEach(card => {
-                const cardRect = card.getBoundingClientRect();
-                if (card.dataset.firstOfMonth === 'true' && cardRect.left <= triggerPoint) {
-                    activeMonthIdx = Number(card.dataset.monthIndex);
-                }
-            });
-
-            if (activeMonthIdx !== null && FULL_MONTH_NAMES[activeMonthIdx]) {
-                document.getElementById('retro-carousel-header').textContent = FULL_MONTH_NAMES[activeMonthIdx];
-            } else if (cards.length > 0 && cards[0].dataset.monthIndex !== undefined) {
-                document.getElementById('retro-carousel-header').textContent = FULL_MONTH_NAMES[Number(cards[0].dataset.monthIndex)];
-            }
+            updateCarouselLeftmostMonth(gallery, headerEl, "FILMES ASSISTIDOS");
         };
 
         const monthsNames = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
         const monthCounts = Array(12).fill(0);
         yearMovies.forEach(m => {
-            const iso = formatDateToISO(m.date);
-            if (iso) {
-                const monthIndex = new Date(iso + 'T12:00:00').getMonth();
-                if (!isNaN(monthIndex)) monthCounts[monthIndex]++;
+            const monthIndex = getMonthIndexFromDate(m.date);
+            if (monthIndex >= 0 && monthIndex <= 11) {
+                monthCounts[monthIndex]++;
             }
         });
 
@@ -1780,20 +1968,11 @@
         readBooks.sort((a, b) => parseDateForSort(a.date) - parseDateForSort(b.date));
 
         const gallery = document.getElementById('books-history-gallery');
+        const headerEl = document.getElementById('books-carousel-header');
         const grid = document.getElementById('books-history-grid');
         gallery.innerHTML = '';
+        gallery.scrollLeft = 0;
         grid.innerHTML = '';
-
-        const datedBooks = readBooks.filter(b => b.date);
-        if (datedBooks.length > 0) {
-            const firstIso = formatDateToISO(datedBooks[0].date);
-            const firstMonthIdx = firstIso ? new Date(firstIso + 'T12:00:00').getMonth() : 0;
-            document.getElementById('books-carousel-header').textContent = FULL_MONTH_NAMES[firstMonthIdx] || "LIVROS LIDOS";
-        } else {
-            document.getElementById('books-carousel-header').textContent = "LIVROS LIDOS";
-        }
-
-        const seenMonths = new Set();
 
         readBooks.forEach(book => {
             // Card do Carrossel
@@ -1801,18 +1980,9 @@
             card.className = 'poster-card';
             card.style.flex = window.innerWidth <= 600 ? '0 0 calc((100% - 24px) / 2.2)' : '0 0 calc((100% - 48px) / 4)';
 
-            if (book.date) {
-                const iso = formatDateToISO(book.date);
-                if (iso) {
-                    const mIdx = new Date(iso + 'T12:00:00').getMonth();
-                    if (!isNaN(mIdx)) {
-                        card.dataset.monthIndex = mIdx;
-                        if (!seenMonths.has(mIdx)) {
-                            seenMonths.add(mIdx);
-                            card.dataset.firstOfMonth = 'true';
-                        }
-                    }
-                }
+            const mIdx = getMonthIndexFromDate(book.date);
+            if (mIdx >= 0) {
+                card.dataset.monthIndex = mIdx;
             }
 
             const imgWrapper = document.createElement('div');
@@ -1866,24 +2036,11 @@
             });
         });
 
+        updateCarouselLeftmostMonth(gallery, headerEl, "LIVROS LIDOS");
+        requestAnimationFrame(() => updateCarouselLeftmostMonth(gallery, headerEl, "LIVROS LIDOS"));
+
         gallery.onscroll = function() {
-            const cards = gallery.querySelectorAll('.poster-card');
-            const galleryRect = gallery.getBoundingClientRect();
-            const triggerPoint = galleryRect.left + galleryRect.width * 0.55;
-
-            let activeMonthIdx = null;
-            cards.forEach(card => {
-                const cardRect = card.getBoundingClientRect();
-                if (card.dataset.firstOfMonth === 'true' && cardRect.left <= triggerPoint) {
-                    activeMonthIdx = Number(card.dataset.monthIndex);
-                }
-            });
-
-            if (activeMonthIdx !== null && FULL_MONTH_NAMES[activeMonthIdx]) {
-                document.getElementById('books-carousel-header').textContent = FULL_MONTH_NAMES[activeMonthIdx];
-            } else if (cards.length > 0 && cards[0].dataset.monthIndex !== undefined) {
-                document.getElementById('books-carousel-header').textContent = FULL_MONTH_NAMES[Number(cards[0].dataset.monthIndex)];
-            }
+            updateCarouselLeftmostMonth(gallery, headerEl, "LIVROS LIDOS");
         };
     }
 
@@ -1896,11 +2053,8 @@
         const monthsNames = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
         const monthCounts = Array(12).fill(0);
         yearMovies.forEach(m => {
-            const iso = formatDateToISO(m.date);
-            if (iso) {
-                const monthIndex = new Date(iso + 'T12:00:00').getMonth();
-                if (!isNaN(monthIndex)) monthCounts[monthIndex]++;
-            }
+            const monthIndex = getMonthIndexFromDate(m.date);
+            if (monthIndex >= 0 && monthIndex <= 11) monthCounts[monthIndex]++;
         });
 
         const genreCounts = {};
@@ -2040,6 +2194,8 @@
     }
 
     function renderList() {
+        const dataTable = document.getElementById('data-table');
+        const colgroup = document.getElementById('table-colgroup');
         const headerRow = document.getElementById('table-header');
         const tbody = document.getElementById('data-list');
         tbody.innerHTML = '';
@@ -2057,11 +2213,22 @@
 
         if (currentTab === 'movies') {
             if (showMovieDetails) {
-                headerRow.innerHTML = `<th>Filme</th><th>Direção</th><th>Gênero</th><th>Lançamento</th><th>Visto</th><th>Data</th><th>Onde</th><th>Avaliação</th><th>Ações</th>`;
+                dataTable.classList.remove('movies-compact-table');
+                colgroup.innerHTML = '';
+                headerRow.innerHTML = `<th>Visto</th><th>Filme</th><th>Avaliação</th><th>Direção</th><th>Gênero</th><th>Lançamento</th><th>Data</th><th>Onde</th><th>Ações</th>`;
             } else {
-                headerRow.innerHTML = `<th>Filme</th><th>Visto</th><th>Avaliação</th><th>Ações</th>`;
+                dataTable.classList.add('movies-compact-table');
+                colgroup.innerHTML = `
+                    <col class="col-w-seen">
+                    <col class="col-w-movie">
+                    <col class="col-w-rating">
+                    <col class="col-w-actions">
+                `;
+                headerRow.innerHTML = `<th class="col-seen">Visto</th><th class="col-movie">Filme</th><th class="col-rating">Avaliação</th><th class="col-actions">Ações</th>`;
             }
         } else {
+            dataTable.classList.remove('movies-compact-table');
+            colgroup.innerHTML = '';
             headerRow.innerHTML = `<th>Livro</th><th>Autor</th><th>Editora</th><th>Edição</th><th>Lido</th><th>Data</th><th>Ações</th>`;
         }
 
@@ -2104,14 +2271,14 @@
                 
                 if (showMovieDetails) {
                     tr.innerHTML = `
+                        <td><span class="badge ${item.seen ? 'badge-seen' : 'badge-not-seen'}" style="cursor:pointer;" onclick="toggleSeen(${item.id})">${item.seen ? 'Visto' : 'Quero ver'}</span></td>
                         <td><strong>${item.title || '-'}</strong></td>
+                        <td>${sliderHtml}</td>
                         <td>${item.director || '-'}</td>
                         <td>${item.genre || '-'}</td>
                         <td>${item.year || '-'}</td>
-                        <td><span class="badge ${item.seen ? 'badge-seen' : 'badge-not-seen'}" style="cursor:pointer;" onclick="toggleSeen(${item.id})">${item.seen ? 'Visto' : 'Quero ver'}</span></td>
                         <td>${item.seen ? formatDateToBR(item.date) : '-'}</td>
                         <td>${item.seen ? (item.where || '-') : '-'}</td>
-                        <td>${sliderHtml}</td>
                         <td class="actions">
                             <button class="btn btn-sm btn-edit" onclick="editItem(${item.id})">Editar</button>
                             <button class="btn btn-sm btn-danger" onclick="deleteItem(${item.id})">Excluir</button>
@@ -2119,12 +2286,14 @@
                     `;
                 } else {
                     tr.innerHTML = `
-                        <td><strong>${item.title || '-'}</strong></td>
-                        <td><span class="badge ${item.seen ? 'badge-seen' : 'badge-not-seen'}" style="cursor:pointer;" onclick="toggleSeen(${item.id})">${item.seen ? 'Visto' : 'Quero ver'}</span></td>
-                        <td>${sliderHtml}</td>
-                        <td class="actions">
-                            <button class="btn btn-sm btn-edit" onclick="editItem(${item.id})">Editar</button>
-                            <button class="btn btn-sm btn-danger" onclick="deleteItem(${item.id})">Excluir</button>
+                        <td class="col-seen"><span class="badge ${item.seen ? 'badge-seen' : 'badge-not-seen'}" style="cursor:pointer;" onclick="toggleSeen(${item.id})">${item.seen ? 'Visto' : 'Quero ver'}</span></td>
+                        <td class="col-movie"><div class="movie-title-two-lines">${item.title || '-'}</div></td>
+                        <td class="col-rating">${sliderHtml}</td>
+                        <td class="col-actions">
+                            <div class="actions-stack">
+                                <button class="btn btn-sm btn-edit" onclick="editItem(${item.id})">Editar</button>
+                                <button class="btn btn-sm btn-danger" onclick="deleteItem(${item.id})">Excluir</button>
+                            </div>
                         </td>
                     `;
                 }
