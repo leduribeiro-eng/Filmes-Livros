@@ -856,12 +856,6 @@
             </div>
         </div>
 
-        <!-- Carrossel do Histórico de Livros -->
-        <div class="recent-posters-section" style="display:block; margin-bottom: 20px;">
-            <h3 id="books-carousel-header">LIVROS LIDOS</h3>
-            <div class="posters-container" id="books-history-gallery"></div>
-        </div>
-
         <!-- Grade de 2 colunas com todos os livros lidos filtrados -->
         <div class="books-history-grid" id="books-history-grid"></div>
     </div>
@@ -1797,6 +1791,7 @@
 
     /* Atualiza o mês exibido no cabeçalho conforme o primeiro card visível à esquerda do carrossel */
     function updateCarouselLeftmostMonth(gallery, headerEl, fallbackText) {
+        if (!gallery || !headerEl) return;
         const cards = Array.from(gallery.querySelectorAll('.poster-card'));
         if (cards.length === 0) {
             headerEl.textContent = fallbackText;
@@ -1967,42 +1962,10 @@
 
         readBooks.sort((a, b) => parseDateForSort(a.date) - parseDateForSort(b.date));
 
-        const gallery = document.getElementById('books-history-gallery');
-        const headerEl = document.getElementById('books-carousel-header');
         const grid = document.getElementById('books-history-grid');
-        gallery.innerHTML = '';
-        gallery.scrollLeft = 0;
         grid.innerHTML = '';
 
         readBooks.forEach(book => {
-            // Card do Carrossel
-            const card = document.createElement('div');
-            card.className = 'poster-card';
-            card.style.flex = window.innerWidth <= 600 ? '0 0 calc((100% - 24px) / 2.2)' : '0 0 calc((100% - 48px) / 4)';
-
-            const mIdx = getMonthIndexFromDate(book.date);
-            if (mIdx >= 0) {
-                card.dataset.monthIndex = mIdx;
-            }
-
-            const imgWrapper = document.createElement('div');
-            imgWrapper.className = 'poster-img-wrapper';
-            imgWrapper.onclick = () => triggerCoverUpload('book', book.id);
-
-            const titleLabel = document.createElement('div');
-            titleLabel.className = 'poster-card-title';
-            titleLabel.textContent = book.title;
-
-            const authorLabel = document.createElement('div');
-            authorLabel.className = 'poster-card-author';
-            authorLabel.textContent = book.author || '';
-
-            card.appendChild(imgWrapper);
-            card.appendChild(titleLabel);
-            card.appendChild(authorLabel);
-            gallery.appendChild(card);
-
-            // Card da Grade de 2 colunas
             const gridCard = document.createElement('div');
             gridCard.className = 'book-grid-card';
 
@@ -2024,24 +1987,12 @@
             grid.appendChild(gridCard);
 
             fetchBookCoverUrl(book).then(url => {
-                const img1 = document.createElement('img');
-                img1.src = url;
-                img1.alt = book.title;
-                imgWrapper.appendChild(img1);
-
                 const img2 = document.createElement('img');
                 img2.src = url;
                 img2.alt = book.title;
                 gridCover.appendChild(img2);
             });
         });
-
-        updateCarouselLeftmostMonth(gallery, headerEl, "LIVROS LIDOS");
-        requestAnimationFrame(() => updateCarouselLeftmostMonth(gallery, headerEl, "LIVROS LIDOS"));
-
-        gallery.onscroll = function() {
-            updateCarouselLeftmostMonth(gallery, headerEl, "LIVROS LIDOS");
-        };
     }
 
     async function shareAsImage() {
